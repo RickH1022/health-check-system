@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Body Intelligence - 全方位生活型態與身心狀態整理</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        // ==========================================
+        // 【核心設定區】
+        // ==========================================
+        
+        // 預設值 (如果抓不到資料時顯示)
+        let CONSULTANT_DISPLAY_NAME = "Body Intelligence"; 
+        let CONSULTANT_LINE_ID = "better_self";
+
+        // 嘗試抓取 Softr 登入者資料
+        if (window.logged_in_user) {
+            if (window.logged_in_user['Name']) {
+                CONSULTANT_DISPLAY_NAME = window.logged_in_user['Name'];
+            }
+            if (window.logged_in_user['Line_ID']) {
+                CONSULTANT_LINE_ID = window.logged_in_user['Line_ID'];
+            }
+        }
+        // ==========================================
+
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            bg: '#908975',        
+                            dark: '#2C2C2C',      
+                            light: '#F5F5F3',     
+                            accent: '#6B6252',    
+                            gold: '#C5A984',      
+                            safe: '#4A6FA5',      
+                            mild: '#EAB308',      
+                            mod: '#F97316',       
+                            severe: '#9F1239'     
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.8s ease-out forwards',
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-2px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(2px, 0, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .consultation-wrapper { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            color: #2C2C2C;
+            background-color: transparent; 
+            width: 100%;
+        }
+        
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border-width: 0; }
+        
+        .checkbox-box { transition: all 0.2s ease; }
+        .check-icon { transition: all 0.2s ease; }
+        .card-bg { transition: all 0.2s ease; }
+
+        /* 強制選中樣式 */
+        .card-bg.is-selected { 
+            background-color: #F8F6F4 !important; 
+            border-color: #C5A984 !important; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
+        }
+        .card-bg.is-selected .checkbox-box { 
+            background-color: #C5A984 !important; 
+            border-color: #C5A984 !important; 
+        }
+        .card-bg.is-selected .check-icon { 
+            opacity: 1 !important; 
+            transform: scale(1) !important; 
+        }
+        
+        /* 美業質感輸入框 CSS */
+        .beauty-input {
+            border: none;
+            border-bottom: 1px solid #d1d5db;
+            background-color: transparent;
+            border-radius: 0;
+            font-family: 'Playfair Display', serif;
+            font-size: 1.25rem;
+            text-align: center;
+            color: #555555;
+            transition: all 0.3s ease;
+            letter-spacing: 0.05em;
+        }
+        
+        .beauty-input::placeholder {
+            font-family: 'Noto Sans TC', sans-serif;
+            font-size: 0.9rem;
+            color: #9CA3AF;
+            letter-spacing: 0.1em;
+            font-weight: 300;
+        }
+        
+        .beauty-input:focus {
+            outline: none;
+            border-bottom: 2px solid #C5A984;
+            box-shadow: 0 4px 6px -4px rgba(197, 169, 132, 0.3);
+        }
+        
+        /* 錯誤狀態樣式 */
+        .input-error-state {
+            border-bottom-color: #d32f2f !important;
+            animation: pulse-red 2s infinite;
+        }
+        
+        @keyframes pulse-red {
+            0% { border-bottom-color: #d32f2f; box-shadow: 0 4px 6px -4px rgba(211, 47, 47, 0.1); }
+            50% { border-bottom-color: #ffcdd2; box-shadow: 0 4px 6px -4px rgba(211, 47, 47, 0.4); }
+            100% { border-bottom-color: #d32f2f; box-shadow: 0 4px 6px -4px rgba(211, 47, 47, 0.1); }
+        }
+        
+        .error-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes progressLoading { 0% { width: 0%; } 50% { width: 70%; } 100% { width: 100%; } }
+        .loading-bar { animation: progressLoading 1.5s ease-in-out forwards; }
+        
+        .consultation-wrapper { scroll-behavior: smooth; }
+        
+        /* QR Code 容器樣式修正 */
+        #qrcode-container img {
+            margin: 0 auto;
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-brand-bg">
+
+    <div class="consultation-wrapper text-brand-dark antialiased selection:bg-brand-gold selection:text-white">
+
+        <div class="max-w-2xl mx-auto shadow-2xl min-h-screen flex flex-col relative bg-brand-bg" style="background-color: #908975;">
+            
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[#857d6b] via-[#C5A984] to-[#857d6b] z-20"></div>
+
+            <header class="pt-14 pb-10 px-8 text-center relative z-10">
+                <h1 class="text-3xl md:text-4xl text-white font-serif tracking-[0.05em] mb-3 font-medium" style="color: #ffffff;">BODY INTELLIGENCE</h1>
+                <div class="h-px w-12 bg-white/30 mx-auto mb-3" style="background-color: rgba(255,255,255,0.3);"></div>
+                <p class="text-white/80 text-xs tracking-[0.2em]" style="color: rgba(255,255,255,0.8);">全方位生活型態與身心狀態整理</p>
+            </header>
+
+            <main class="flex-1 px-4 md:px-8 pb-12 bg-[#F5F5F3] relative rounded-t-[2rem] shadow-[0_-20px_40px_rgba(0,0,0,0.2)] mt-4">
+                
+                <div class="w-16 h-1 bg-gray-300 rounded-full mx-auto mt-4 mb-8"></div>
+
+                <div id="intro-card" class="mb-10 text-center animate-fade-in">
+                    
+                    <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+                        <p style="font-family: 'Noto Sans TC', sans-serif; font-size: 14px; color: #2C2C2C; margin-bottom: 20px; line-height: 1.6;">
+                            「傾聽身體的微訊號，是愛自己的第一步。」
+                        </p>
+                        <p style="font-family: 'Noto Sans TC', sans-serif; font-size: 14px; color: #555; margin-bottom: 20px; line-height: 1.8;">
+                            我們相信，身體會一直給你提示，只是我們有沒有停下來聽。<br>
+                            這份整理，將從你<span class="font-bold border-b border-brand-gold pb-0.5 mx-1">最近的生活感受</span>出發，幫你釐清目前最需要被照顧的環節。
+                        </p>
+                        <p style="font-family: 'Noto Sans TC', sans-serif; font-size: 14px; color: #555; margin-bottom: 0; line-height: 1.6;">
+                            沒有對錯，也不需要完美，請依照直覺勾選即可。
+                        </p>
+                    </div>
+
+                    <div class="mt-10 max-w-xs mx-auto relative group">
+                        <label for="guest-name" class="block text-[10px] font-medium tracking-[0.2em] uppercase mb-2 text-center transition-colors" style="color: #C5A984 !important;">Guest Name / 您的稱呼</label>
+                        <input type="text" id="guest-name" placeholder="請輸入您的名字..." class="beauty-input w-full py-2" required>
+                        
+                        <p id="name-error" class="hidden text-xs mt-3 font-bold text-center" style="color: #d32f2f !important;">
+                            <span class="inline-block mr-1">●</span> 請先輸入您的稱呼
+                        </p>
+                    </div>
+                </div>
+
+                <div id="quiz-container" class="space-y-6"></div>
+
+                <div id="submit-btn-area" class="mt-12 mb-16 text-center">
+                    <button onclick="checkNameAndStart()" class="group relative inline-flex items-center justify-center w-full md:w-auto px-12 py-4 bg-brand-dark text-white hover:bg-black transition-all duration-300 shadow-xl overflow-hidden rounded-sm" style="background-color: #2C2C2C; color: white;">
+                        <span class="relative z-10 flex items-center gap-3">
+                            <div class="flex flex-col items-center leading-none">
+                                <span class="text-base font-bold tracking-widest mb-1">開始整理分析</span>
+                                <span class="text-[9px] font-serif opacity-60 tracking-[0.1em]">START ANALYSIS</span>
+                            </div>
+                            <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform text-brand-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </span>
+                        <div class="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                    </button>
+                </div>
+
+                <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-brand-dark/95 backdrop-blur-md flex flex-col items-center justify-center text-white" style="background-color: rgba(44, 44, 44, 0.95);">
+                    <div class="w-64">
+                        <div class="flex justify-between text-xs tracking-widest mb-2 opacity-80">
+                            <span>數據整理中...</span>
+                            <span id="loading-percent">0%</span>
+                        </div>
+                        <div class="h-1 bg-white/20 w-full overflow-hidden">
+                            <div class="h-full bg-brand-gold loading-bar" style="background-color: #C5A984;"></div>
+                        </div>
+                        <div class="mt-4 text-center font-serif italic text-white/50 text-sm" id="loading-text">Connecting dots...</div>
+                    </div>
+                </div>
+
+                <div id="result-area" class="hidden animate-fade-in">
+                    <div class="border-t border-gray-200 my-10"></div>
+                    
+                    <div id="capture-target" class="bg-white p-0 shadow-2xl relative overflow-hidden border border-gray-100">
+                        
+                        <div class="w-full py-10 px-8 text-center relative" style="background-color: #908975;">
+                            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#857d6b] via-[#C5A984] to-[#857d6b]"></div>
+                            
+                            <h2 class="text-2xl md:text-3xl text-white font-serif tracking-[0.05em] mb-2 font-medium" style="color: #ffffff;">BODY INTELLIGENCE</h2>
+                            <div class="h-px w-8 bg-white/30 mx-auto mb-2" style="background-color: rgba(255,255,255,0.3);"></div>
+                            <p class="text-white/80 text-[10px] tracking-[0.2em] uppercase" style="color: rgba(255,255,255,0.8);">Personalized Lifestyle Report</p>
+                        </div>
+
+                        <div id="result-bar" class="w-full" style="height: 2px !important; background: linear-gradient(to right, #E6E2D8, #D4C5A9, #E6E2D8) !important;"></div>
+
+                        <div class="p-8 md:p-12">
+                            <div class="flex justify-between items-end border-b border-gray-100 pb-6 mb-8">
+                                <div>
+                                    <span class="text-[10px] text-gray-400 uppercase tracking-widest block mb-1">Guest</span>
+                                    <span id="guest-display-name" class="text-xl font-bold font-serif" style="color: #555555;"></span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[10px] text-gray-400 uppercase tracking-widest block mb-1">Date</span>
+                                    <span id="report-date-text" class="text-sm font-medium text-brand-accent font-mono"></span>
+                                </div>
+                            </div>
+
+                            <div class="mb-10">
+                                <div class="flex justify-between text-[11px] text-gray-500 font-bold tracking-widest mb-2 font-sans">
+                                    <span>目前狀態 (Status)</span>
+                                    <span id="level-text" class="font-bold text-brand-dark">計算中</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                    <div id="level-progress" class="h-full rounded-full transition-all duration-1000 w-0"></div>
+                                </div>
+                                <div class="flex justify-between mt-2 text-[10px] text-gray-400 font-medium">
+                                    <span>平衡良好</span>
+                                    <span>輕微波動</span>
+                                    <span>明顯失衡</span>
+                                    <span>需要關注</span>
+                                </div>
+                            </div>
+
+                            <div id="persona-card" class="mb-10 text-center border-b border-gray-100 pb-10">
+                                <span class="text-[10px] text-brand-gold font-bold tracking-[0.2em] uppercase mb-3 block">Primary Archetype / 核心體質</span>
+                                <h2 id="persona-title" class="text-3xl md:text-4xl font-serif text-brand-dark mb-4 leading-tight"></h2>
+                                <div class="flex justify-center my-5"><div class="w-10 h-0.5 bg-brand-gold" style="background-color: #C5A984;"></div></div>
+                                <p id="persona-desc" class="text-gray-600 text-sm leading-7 md:w-4/5 mx-auto font-light mb-8 text-justify md:text-center"></p>
+                                
+                                <div class="bg-[#F9F9F7] p-6 md:p-8 border border-[#E8E8E8] relative">
+                                    <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2 text-brand-accent">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                                    </div>
+                                    <h4 class="font-serif text-brand-dark mb-3 text-lg tracking-wide">Consultant Strategy / 顧問調理建議</h4>
+                                    <p id="persona-strategy" class="text-brand-dark/90 text-sm font-medium leading-loose"></p>
+                                    <p class="text-[9px] text-gray-400 mt-4 text-center">*本整理結果為生活型態與保養方向參考，實際調整方式仍需由顧問依個人狀況說明</p>
+                                </div>
+                            </div>
+
+                            <div class="text-left">
+                                <h3 class="font-serif text-lg text-brand-dark mb-6 tracking-wide flex items-center">
+                                    <span class="w-1.5 h-1.5 bg-brand-gold mr-3 transform rotate-45" style="background-color: #C5A984;"></span>
+                                    您的身體訊號與調理重點
+                                </h3>
+                                <div id="result-details" class="grid md:grid-cols-2 gap-4"></div>
+                            </div>
+
+                            <div class="mt-12 pt-8 border-t border-gray-100 text-center flex justify-between items-center text-[9px] text-gray-300 uppercase tracking-widest">
+                                <span id="consultant-display-name"></span>
+                                <span>Report Generated</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-10 space-y-4 px-2">
+                        <button onclick="downloadReport()" class="w-full flex items-center justify-center gap-3 px-6 py-4 bg-white border border-gray-200 text-brand-dark hover:bg-gray-50 transition duration-300 shadow-sm group">
+                            <svg class="w-5 h-5 text-gray-400 group-hover:text-brand-gold transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            <div class="flex flex-col items-start leading-none">
+                                <span class="text-sm font-bold tracking-widest">下載分析報告 (圖片)</span>
+                                <span class="text-[9px] text-gray-400 mt-1">SAVE REPORT AS IMAGE</span>
+                            </div>
+                        </button>
+
+                        <button onclick="openContactModal()" class="block w-full text-center px-6 py-4 bg-brand-gold text-white shadow-xl hover:bg-[#b59b76] transition transform active:scale-[0.99]" style="background-color: #C5A984; color: white;">
+                            <div class="flex flex-col items-center leading-none gap-1">
+                                <span class="text-base font-bold tracking-[0.1em]">預約專屬顧問諮詢</span>
+                                <span class="text-[9px] font-serif opacity-70 tracking-widest">BOOK CONSULTATION</span>
+                            </div>
+                        </button>
+
+                        <button onclick="resetQuiz()" class="block w-full text-center text-gray-400 py-4 border-b border-transparent hover:border-gray-200 group">
+                            <div class="flex flex-col items-center leading-none gap-1">
+                                <span class="text-xs tracking-widest group-hover:text-brand-dark transition">重新檢測</span>
+                                <span class="text-[9px] opacity-50">RESET ALL</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <footer class="mt-16 text-center text-gray-400 text-[11px] leading-relaxed pb-8 px-6 border-t border-gray-200 pt-6">
+                    <p class="font-bold mb-1">【免責聲明】</p>
+                    <p>本報告為生活狀態與日常調整之參考資訊，不構成醫療診斷或治療建議。</p>
+                    <p>若有身體不適或特殊健康狀況，請諮詢合格醫療或專業人員。</p>
+                    <p class="mt-2 text-[10px] opacity-60 italic">本工具僅提供溝通輔助資訊，實際說明方式與服務內容由各使用品牌自行負責。</p>
+                </footer>
+
+            </main>
+
+            <div id="contact-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center px-4">
+                <div class="absolute inset-0 bg-brand-dark/90 backdrop-blur-sm transition-opacity" onclick="closeContactModal()"></div>
+                <div class="bg-[#F5F5F3] relative z-10 w-full max-w-sm p-8 shadow-2xl transform transition-all border-t-4 border-brand-gold scale-95 opacity-0 modal-anim">
+                    <button onclick="closeContactModal()" class="absolute top-4 right-4 text-gray-400 hover:text-brand-dark">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                    <div class="text-center">
+                        <h3 class="font-serif text-2xl text-brand-dark mb-1">Connect Consultant</h3>
+                        <p class="text-xs text-gray-500 uppercase tracking-widest mb-6">Line 諮詢服務</p>
+                        
+                        <div class="bg-white p-3 inline-block shadow-sm border border-gray-200 mb-6 flex justify-center items-center" style="min-height: 180px;">
+                            <div id="qrcode-container"></div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <p class="text-xs text-gray-500 font-sans">點擊下方 ID 即可複製</p>
+                            <button class="w-full bg-white border border-gray-300 py-3 px-4 flex items-center justify-center gap-3 hover:border-brand-gold hover:text-brand-gold transition group" onclick="copyLineID()">
+                                <span class="font-bold text-brand-dark text-lg tracking-wide group-hover:text-brand-gold transition" id="modal-line-id"></span>
+                                <svg class="w-4 h-4 text-gray-400 group-hover:text-brand-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                            </button>
+                            <p id="copy-feedback" class="text-[10px] text-brand-gold h-4 opacity-0 transition-opacity font-bold">已複製！ Copied!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="image-preview-modal" class="hidden fixed inset-0 z-[100] bg-black/95 flex flex-col items-center justify-center p-4">
+                <div class="relative w-full max-w-md bg-transparent">
+                    <button onclick="closeImagePreview()" class="absolute -top-12 right-0 text-white p-2">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                    
+                    <div class="text-center mb-4">
+                        <p class="text-brand-gold text-sm font-bold tracking-widest mb-1">已生成報告</p>
+                        <p class="text-white/60 text-xs">請「長按下方圖片」進行儲存</p>
+                    </div>
+                    
+                    <img id="generated-image" src="" alt="Report" class="w-full h-auto rounded-lg shadow-2xl border border-white/10">
+                    
+                    <div class="mt-6 text-center">
+                        <button onclick="closeImagePreview()" class="px-6 py-2 border border-white/20 text-white/60 text-xs rounded-full hover:bg-white/10 transition">
+                            關閉視窗
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        const lifestyleSignalData = [
+            {
+                id: "skin", category: "Skin & Glow", categorySub: "肌膚與氣色管理",
+                items: [
+                    { id: "sk1", label: "膚色暗沈蠟黃", sub: "缺乏光澤感，素顏看起來很累", type: "stagnant", suggestion: "循環代謝效率可能暫時下降。可留意抗氧化營養的攝取，並關注亮白相關保養，作為日常調整參考。" },
+                    { id: "sk2", label: "毛孔粗大粉刺多", sub: "T字部位易出油，妝容不服貼", type: "inflamed", suggestion: "皮脂分泌與角質代謝可能失衡。可關注角質調理與深層清潔的護理方式，作為日常保養參考。" },
+                    { id: "sk3", label: "乾燥細紋/脫屑", sub: "換季易乾癢，眼周嘴角有紋路", type: "hormonal", suggestion: "肌膚保水屏障可能較為脆弱。可留意膠原蛋白與保濕因子的補充狀況，作為日常保養參考。" },
+                    { id: "sk4", label: "反覆長痘/敏感", sub: "固定位置長痘，或臉頰泛紅", type: "inflamed", suggestion: "體內可能處於較不穩定的『躁動』狀態。可留意飲食中精緻糖的攝取比例，並關注修復型保養，作為生活調整參考。" }
+                ]
+            },
+            {
+                id: "shape", category: "Body Shape", categorySub: "體態與代謝管理",
+                items: [
+                    { id: "sh1", label: "小腹突出/胃凸", sub: "四肢不胖，但肚子特別明顯", type: "stagnant", suggestion: "可能與消化道氣體或堆積有關。可關注膳食纖維與消化酵素的攝取平衡，作為飲食調整方向。" },
+                    { id: "sh2", label: "下半身浮腫", sub: "傍晚鞋子變緊，腿部有沈重感", type: "stagnant", suggestion: "循環回流效率可能不佳。可留意每日水分攝取量，並關注循環按摩課程，作為日常保養參考。" },
+                    { id: "sh3", label: "喝水也會胖", sub: "食量不大，但體重很難下降", type: "burnout", suggestion: "基礎代謝動能可能偏低。有助於提升肌肉量與B群攝取狀況，作為代謝調整參考。" }
+                ]
+            },
+            {
+                id: "detox", category: "Digestion", categorySub: "消化與順暢度",
+                items: [
+                    { id: "dt1", label: "排便不規律", sub: "2-3天才一次，或形狀乾硬", type: "inflamed", suggestion: "消化道生態可能需要調整。不妨留意益生菌攝取與水分補充狀況，作為日常保健參考。" },
+                    { id: "dt2", label: "飯後脹氣不適", sub: "吃完東西肚子鼓鼓的，容易打嗝", type: "stagnant", suggestion: "消化效率可能不足。可留意進食速度與酵素攝取狀況，作為飲食習慣調整參考。" },
+                    { id: "dt3", label: "口氣重/火氣大", sub: "即便刷牙還是覺得口腔有異味", type: "inflamed", suggestion: "體內可能累積了較多負擔。可關注深綠色蔬菜的攝取比例，以促進代謝，作為飲食調整參考。" }
+                ]
+            },
+            {
+                id: "vitality", category: "Energy & Sleep", categorySub: "睡眠與活力狀態",
+                items: [
+                    { id: "sl1", label: "入睡困難 (>30分)", sub: "身體很累，但腦袋停不下來", type: "burnout", suggestion: "身心可能處於較活躍緊繃狀態。適合進行放鬆活動，可留意鎂或GABA攝取，作為放鬆調整參考。" },
+                    { id: "sl2", label: "淺眠多夢易醒", sub: "一點聲音就醒，醒來覺得沒睡飽", type: "hormonal", suggestion: "深層休息時間可能不足。可留意睡前藍光使用習慣與內在平衡調理，作為生活型態調整參考。" },
+                    { id: "sl3", label: "下午容易疲倦", sub: "午飯後昏昏欲睡，專注力下降", type: "stagnant", suggestion: "能量供應可能波動較大。可關注飲食的GI值選擇，以維持能量穩定，作為飲食調整參考。" }
+                ]
+            },
+            {
+                id: "cycle", category: "Circulation & Balance", categorySub: "循環與身體調理",
+                items: [
+                    { id: "cy1", label: "手腳終年冰冷", sub: "氣溫一下降，手腳就像冰塊", type: "hormonal", suggestion: "末梢循環可能較為緩慢。可留意有氧運動頻率與鐵質攝取，作為促進循環的參考。" },
+                    { id: "cy2", label: "體力下滑/週期不適", sub: "女性生理期困擾，或男性體力耐力變差", type: "hormonal", suggestion: "身體近期似乎較難自我調整節奏。可關注精氨酸或月見草油等營養素的補充，作為調理參考。" },
+                    { id: "cy3", label: "落髮/髮際線後退", sub: "洗頭掉髮增加，或前額髮量變少", type: "burnout", suggestion: "頂上營養供給可能受到壓力影響。可留意蛋白質與微量元素鋅的攝取平衡，作為養護參考。" }
+                ]
+            }
+        ];
+
+        const personas = {
+            burnout: { 
+                title: "高壓燃燒型 (Burnout Pattern)", 
+                desc: "您的身體就像一顆電池顯示紅色低電量的手機，雖然還在運作，但已進入『省電模式』。長期的高壓與緊繃，讓身心無法徹底放鬆，這通常是『感覺很累卻睡不好』或『努力少吃卻瘦不下來』的主因。", 
+                strategy: "首要任務是「關機」。可嘗試暫停高強度運動，改進行頭療或冥想，並關注適應原草本的補充，作為身心放鬆的參考。" 
+            },
+            stagnant: { 
+                title: "循環停滯型 (Sluggish Pattern)", 
+                desc: "您的身體像是一條流速緩慢的河流，處於『暖機較慢』的狀態。循環動能較慢，導致廢物容易堆積，因此常感到沈重、浮腫或氣色不佳。您需要的不是節食，而是啟動身體的引擎。", 
+                strategy: "重點在於「點火」。可關注活動量的提升與溫熱飲食的攝取，並留意B群攝取狀況，作為促進動能的參考。" 
+            },
+            inflamed: { 
+                title: "敏弱躁動型 (Sensitive Pattern)", 
+                desc: "身體長期處於「高警覺模式」，對外在刺激特別敏感，容易反覆出現不適反應。可能是飲食或是生活壓力引起，表現為皮膚狀況不穩、口氣重或消化道悶脹。這是身體在發出需要安撫的訊號。", 
+                strategy: "核心策略是「滅火」。可留意過敏原的避開與消化道環境的調理，並關注優質魚油攝取，作為安撫身體的參考。" 
+            },
+            hormonal: { 
+                title: "虛勞失衡型 (Depleted Pattern)", 
+                desc: "身體調節節奏變慢，能量分配不平均，容易出現循環感受不佳或週期性困擾。這代表身體缺乏足夠的原料來維持最佳運轉。", 
+                strategy: "需要「滋養」。可關注優質蛋白質與好油的攝取，並留意鐵鋅微量元素的平衡，作為溫和養護的參考。" 
+            },
+            balanced: { 
+                title: "平衡模範生 (Balanced Pattern)", 
+                desc: "恭喜您！您的身體機能處於相對平衡的理想狀態。氣色與活力都維持得不錯，請繼續保持目前的生活型態。", 
+                strategy: "目前狀態不錯，正是進行『升級型保養』的最佳時機。可針對特定部位（如緊緻、亮白）進行更精緻的護理，讓狀態更上一層樓。" 
+            }
+        };
+
+        function toggleCardStyle(inputElement) {
+            const cardDiv = inputElement.nextElementSibling;
+            if (inputElement.checked) {
+                cardDiv.classList.add('is-selected');
+            } else {
+                cardDiv.classList.remove('is-selected');
+            }
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            let html = '';
+            lifestyleSignalData.forEach(cat => {
+                html += `
+                <div class="bg-white rounded-sm shadow-sm border border-gray-200 overflow-hidden">
+                    <div class="bg-[#3E3A35] px-6 py-4 flex justify-between items-center text-white">
+                        <div>
+                            <h3 class="font-serif tracking-wider text-lg">${cat.category}</h3>
+                            <span class="text-[10px] text-white/60 font-sans tracking-widest uppercase block mt-0.5">${cat.categorySub}</span>
+                        </div>
+                    </div>
+                    <div class="p-4 grid gap-3 md:grid-cols-1">`;
+                
+                cat.items.forEach(item => {
+                    html += `
+                    <label class="cursor-pointer block relative group">
+                        <input type="checkbox" name="symptom" value="${item.id}" data-type="${item.type}" class="custom-checkbox sr-only" onchange="toggleCardStyle(this)">
+                        <div class="card-bg p-4 border border-gray-200 transition-all duration-300 flex items-start gap-4 hover:border-brand-gold bg-white">
+                            <div class="checkbox-box w-5 h-5 flex-shrink-0 mt-0.5 border border-brand-gold bg-transparent flex items-center justify-center transition-colors">
+                                <svg class="check-icon w-3.5 h-3.5 text-white opacity-0 transform scale-50 transition-all duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                            </div>
+                            <div>
+                                <div class="font-bold text-brand-dark text-sm mb-1 group-hover:text-brand-accent transition-colors">${item.label}</div>
+                                <div class="text-xs text-gray-400 font-light leading-relaxed">${item.sub}</div>
+                            </div>
+                        </div>
+                    </label>`;
+                });
+                html += `</div></div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function checkNameAndStart() {
+            const nameInput = document.getElementById('guest-name');
+            const errorMsg = document.getElementById('name-error');
+            const introCard = document.getElementById('intro-card');
+            
+            if (nameInput.value.trim() === "") {
+                nameInput.classList.add('input-error-state');
+                nameInput.classList.add('error-shake');
+                errorMsg.classList.remove('hidden');
+                introCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => { nameInput.classList.remove('error-shake'); }, 500);
+                return;
+            }
+
+            nameInput.classList.remove('input-error-state');
+            errorMsg.classList.add('hidden');
+            startAnalysis();
+        }
+
+        function startAnalysis() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const loadingText = document.getElementById('loading-text');
+            const loadingPercent = document.getElementById('loading-percent');
+            
+            loadingOverlay.classList.remove('hidden');
+            const wrapper = document.querySelector('.consultation-wrapper');
+            if(wrapper) wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            const texts = ["正在整理數據...", "比對身體訊號...", "解析核心體質...", "整理生活狀態中..."];
+            let step = 0;
+            let percent = 0;
+
+            const percentInterval = setInterval(() => {
+                percent += Math.floor(Math.random() * 5) + 1;
+                if(percent > 100) percent = 100;
+                loadingPercent.innerText = percent + "%";
+                if(percent === 100) clearInterval(percentInterval);
+            }, 20);
+
+            const textInterval = setInterval(() => {
+                if (step < texts.length) {
+                    loadingText.innerText = texts[step];
+                    step++;
+                } else {
+                    clearInterval(textInterval);
+                }
+            }, 400);
+
+            setTimeout(() => {
+                loadingOverlay.classList.add('hidden');
+                generateReport();
+            }, 1600);
+        }
+
+        function generateReport() {
+            const checkboxes = document.querySelectorAll('input[name="symptom"]:checked');
+            const scores = { burnout: 0, stagnant: 0, inflamed: 0, hormonal: 0 };
+            const checkedItems = [];
+
+            checkboxes.forEach(cb => {
+                const type = cb.getAttribute('data-type');
+                if (scores[type] !== undefined) scores[type]++;
+                for (const cat of lifestyleSignalData) {
+                    const found = cat.items.find(i => i.id === cb.value);
+                    if (found) { checkedItems.push(found); break; }
+                }
+            });
+
+            const totalCount = checkboxes.length;
+            const colorMap = { 1: '#4A6FA5', 2: '#EAB308', 3: '#F97316', 4: '#9F1239' };
+
+            let severity = { level: 1, text: "BALANCED / 平衡良好", color: "bg-brand-safe", width: "15%" };
+            if (totalCount >= 10) {
+                severity = { level: 4, text: "ATTENTION / 需要關注", color: "bg-brand-severe", width: "100%" };
+            } else if (totalCount >= 6) {
+                severity = { level: 3, text: "MODERATE / 明顯失衡", color: "bg-brand-mod", width: "70%" };
+            } else if (totalCount >= 3) {
+                severity = { level: 2, text: "MILD / 輕微波動", color: "bg-brand-mild", width: "40%" };
+            }
+
+            let resultType = 'balanced';
+            let maxScore = -1;
+            if (totalCount > 0) {
+                for (const [type, score] of Object.entries(scores)) {
+                    if (score > maxScore) {
+                        maxScore = score;
+                        resultType = type;
+                    }
+                }
+            }
+
+            const basePersona = personas[resultType];
+            
+            const guestName = document.getElementById('guest-name').value;
+            document.getElementById('guest-display-name').innerText = guestName;
+
+            const today = new Date();
+            const dateString = today.getFullYear() + '/' + String(today.getMonth() + 1).padStart(2, '0') + '/' + String(today.getDate()).padStart(2, '0');
+            document.getElementById('report-date-text').innerText = dateString;
+
+            document.getElementById('consultant-display-name').innerText = CONSULTANT_DISPLAY_NAME;
+            document.getElementById('modal-line-id').innerText = CONSULTANT_LINE_ID;
+
+            const qrContainer = document.getElementById("qrcode-container");
+            
+            document.getElementById('persona-title').innerText = basePersona.title;
+            document.getElementById('persona-desc').innerText = basePersona.desc;
+            document.getElementById('persona-strategy').innerText = "💡 " + basePersona.strategy;
+
+            if (severity.level === 4) {
+                document.getElementById('persona-title').innerHTML = `<span class="text-brand-severe">SIGNALS ATTENTION</span><br><span class="text-lg text-gray-400 font-sans font-normal block mt-2 tracking-normal">多重生活訊號提醒 (${basePersona.title})</span>`;
+                document.getElementById('persona-desc').innerText = "目前呈現出多項生活訊號集中出現的情況。這可能代表生活節奏與身體回饋似乎出現了落差，讓人感覺不是單一環節的問題，而是多重訊號同時亮燈。（此為生活訊號集中出現的提醒，非對身體狀態的判定）連鎖效應可能正在發生，此階段非常適合考慮由顧問協助，釐清真正卡住的關鍵。";
+                document.getElementById('persona-strategy').innerText = "🛑 此階段較不適合自行嘗試過多方式，首要策略是「減法生活」：簡化飲食、確保睡眠。此階段非常適合考慮由顧問協助，釐清真正卡住的關鍵。";
+            }
+
+            const resultBar = document.getElementById('result-bar');
+            const levelText = document.getElementById('level-text');
+            const levelProgress = document.getElementById('level-progress');
+
+            levelText.innerText = severity.text;
+            levelText.className = `font-bold`;
+            levelText.style.color = colorMap[severity.level];
+
+            levelProgress.className = `h-full rounded-full transition-all duration-1000`;
+            levelProgress.setAttribute('style', `width: ${severity.width}; background-color: ${colorMap[severity.level]} !important`);
+
+            const detailsContainer = document.getElementById('result-details');
+            if (checkedItems.length > 0) {
+                let detailsHtml = '';
+                checkedItems.forEach(item => {
+                    detailsHtml += `
+                    <div class="p-4 border-l-2 border-brand-gold shadow-sm h-full flex flex-col justify-center" style="background-color: #F8F6F4;">
+                        <p class="font-bold text-brand-dark text-xs mb-1 uppercase tracking-wider text-brand-gold">${item.label}</p>
+                        <p class="text-xs text-gray-500 leading-relaxed">${item.suggestion}</p>
+                    </div>`;
+                });
+                detailsContainer.innerHTML = detailsHtml;
+            } else {
+                detailsContainer.innerHTML = '<p class="text-sm text-gray-400 italic p-4 col-span-2 text-center">未檢測出明顯訊號，請繼續保持。</p>';
+            }
+
+            document.getElementById('result-area').classList.remove('hidden');
+            setTimeout(() => { document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 100);
+        }
+
+        function downloadReport() {
+            const captureTarget = document.getElementById("capture-target");
+            const isLineBrowser = /Line/i.test(navigator.userAgent);
+
+            html2canvas(captureTarget, { 
+                scale: 2, 
+                backgroundColor: "#ffffff",
+                useCORS: true 
+            }).then(canvas => {
+                const imgData = canvas.toDataURL("image/png");
+                
+                if (isLineBrowser) {
+                    const modal = document.getElementById('image-preview-modal');
+                    const img = document.getElementById('generated-image');
+                    img.src = imgData;
+                    modal.classList.remove('hidden');
+                } else {
+                    const link = document.createElement('a');
+                    const guestName = document.getElementById('guest-name').value || 'Guest';
+                    link.download = `Wellness_Report_${guestName}_${new Date().toISOString().split('T')[0]}.png`;
+                    link.href = imgData;
+                    link.click();
+                }
+            });
+        }
+
+        function closeImagePreview() {
+            document.getElementById('image-preview-modal').classList.add('hidden');
+        }
+
+        function resetQuiz() {
+            document.querySelectorAll('input[type="checkbox"]').forEach(i => {
+                i.checked = false;
+                const card = i.nextElementSibling;
+                if(card) card.classList.remove('is-selected');
+            });
+            const guestName = document.getElementById('guest-name');
+            guestName.value = ''; 
+            guestName.classList.remove('input-error-state');
+            document.getElementById('name-error').classList.add('hidden');
+
+            document.getElementById('result-area').classList.add('hidden');
+            document.getElementById('level-progress').style.width = '0%';
+            const wrapper = document.querySelector('.consultation-wrapper');
+            if(wrapper) wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openContactModal() { 
+            const modal = document.getElementById('contact-modal');
+            const inner = modal.querySelector('div.bg-\\[\\#F5F5F3\\]');
+            
+            const qrContainer = document.getElementById("qrcode-container");
+            qrContainer.innerHTML = ""; 
+
+            const lineUrl = `https://line.me/ti/p/~${CONSULTANT_LINE_ID}`;
+            
+            new QRCode(qrContainer, {
+                text: lineUrl,
+                width: 150,
+                height: 150,
+                colorDark : "#2C2C2C",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                inner.classList.remove('scale-95', 'opacity-0');
+                inner.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+        
+        function closeContactModal() { 
+            const modal = document.getElementById('contact-modal');
+            const inner = modal.querySelector('div.bg-\\[\\#F5F5F3\\]');
+            inner.classList.remove('scale-100', 'opacity-100');
+            inner.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        function copyLineID() {
+            navigator.clipboard.writeText(CONSULTANT_LINE_ID).then(() => {
+                const feedback = document.getElementById('copy-feedback');
+                feedback.classList.remove('opacity-0');
+                setTimeout(() => { feedback.classList.add('opacity-0'); }, 2000);
+            });
+        }
+
+        renderQuiz();
+    </script>
+</body>
+</html>
